@@ -4,6 +4,16 @@ Catálogo de **tipos de trámite** (BarrioDigital).
 
 Puerto: **8082**
 
+## Base de datos: migraciones Flyway (EP3.5-06)
+
+- Esquema propio `BD_CATALOG`: dueño `BD_CATALOG` (solo migra) y usuario de aplicación `BD_CATALOG_APP`. Los crea un ADMIN con `barriodigital-infra/db/create-users.sql`.
+- Los SQL versionados están en `src/main/resources/db/migration` (`V1__baseline.sql` y `R__grants.sql`). Hibernate corre con `ddl-auto: ${JPA_DDL_AUTO:validate}`: valida, no crea ni cambia tablas.
+- Cambio de esquema = nuevo `V<n>__descripcion.sql`; nunca se edita uno ya aplicado. Si se agrega una tabla, se agrega su `GRANT` en `R__grants.sql`.
+- Aplicar: `barriodigital-infra/apps/secrets/migrate-db.sh` (lee los SQL del jar) o el contenedor `flyway/flyway` con `-placeholders.app_user=BD_CATALOG_APP`. Un entorno nuevo queda listo solo con las migraciones.
+- Historial (conectado como dueño): `SELECT "installed_rank","version","description","success" FROM "flyway_schema_history" ORDER BY "installed_rank";`
+- `ORACLE_SCHEMA` (por defecto `BD_CATALOG`) fija el esquema de la sesión (`ALTER SESSION SET CURRENT_SCHEMA`); `ORACLE_USER` es `BD_CATALOG_APP`.
+- Requiere Oracle 23ai o superior. El job `migrations` de CI aplica las migraciones a un Oracle Free y corre `OracleSchemaValidationTest` (Hibernate `validate`); en local se omite sin `ORACLE_IT_URL`.
+
 ## Contratos
 
 Contratos vigentes en `barriodigital-infra` ([índice](https://github.com/CEOAlmaloco/barriodigital-infra/blob/develop/docs/contratos/README.md)):
@@ -14,9 +24,9 @@ Contratos vigentes en `barriodigital-infra` ([índice](https://github.com/CEOAlm
 
 ## Persistencia (EP1.5-09)
 
-Oracle Autonomous, el mismo patrón que `ms-barriodigital-requests`: `.env` local, wallet fuera del repo, Hibernate con `ddl-auto: update`.
+Oracle Autonomous, el mismo patrón que `ms-barriodigital-requests`: `.env` local, wallet fuera del repo, Hibernate con `ddl-auto: validate` (esquema por Flyway).
 
-La tabla es `procedure_types`. El SQL de referencia está en `src/main/resources/db/schema.sql`.
+La tabla es `procedure_types`; la define `db/migration/V1__baseline.sql` (ver *Base de datos* abajo).
 
 | Columna | Qué es |
 |---|---|
@@ -78,7 +88,7 @@ Tras un alta o edición exitosa, catalog escribe `procedure-type.created` o `pro
 
 `reserve` y `release` **no se auditan**: son operaciones de alta frecuencia del flujo de admisión; el cambio de estado que las provoca ya queda en `requests.events`.
 
-Si Kafka falla, el HTTP responde normal y los eventos quedan pendientes en el outbox hasta que el relay los publique en orden. Ya no hay cola en memoria ni el límite K2 de publicación directa. Catalog no declara `NewTopic` y `spring.kafka.admin.auto-create=false`. Aplicá `db/schema.sql` (tabla `outbox_events`) en Oracle antes del primer arranque con esta versión.
+Si Kafka falla, el HTTP responde normal y los eventos quedan pendientes en el outbox hasta que el relay los publique en orden. Ya no hay cola en memoria ni el límite K2 de publicación directa. Catalog no declara `NewTopic` y `spring.kafka.admin.auto-create=false`. La tabla `outbox_events` la crea `V1__baseline.sql`.
 
 Variable: `KAFKA_BOOTSTRAP_SERVERS` (local: `localhost:9092`). El health de Kafka está desactivado: Kafka caído no tumba el servicio.
 
@@ -107,7 +117,7 @@ ALTER TABLE procedure_types MODIFY (remaining_quota NULL);
 
 Las filas que el seed viejo dejó en 10 siguen en 10. Un tipo nuevo, o un PUT sin `dailyQuota`, queda sin límite.
 
-Para una base antigua del esquema `BARRIODIGITAL`, `src/main/resources/db/allow-unlimited-quota.sql` prepara la comprobación y el ajuste manual de ambas columnas, solo si todavía son NOT NULL. Ejecútalo como script en la misma base que usa catalog; al terminar, las dos columnas deben mostrar `NULLABLE = Y`. No se ejecuta automáticamente al arrancar y el DDL de Oracle realiza commit implícito. No sustituye valores ni elimina filas.
+Las columnas de cupo ya nacen NULLABLE en `V1__baseline.sql` (`allow-unlimited-quota.sql` quedó absorbido).
 
 Los errores de persistencia devuelven un 500 genérico; el detalle de Oracle/Hibernate se registra únicamente en el servidor. Los errores de negocio 400/403/404/409 conservan sus mensajes controlados. La respuesta de error predeterminada no incluye mensajes internos, stack traces, excepciones ni errores de binding.
 
