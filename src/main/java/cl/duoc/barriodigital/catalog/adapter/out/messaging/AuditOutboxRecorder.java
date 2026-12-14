@@ -2,9 +2,8 @@ package cl.duoc.barriodigital.catalog.adapter.out.messaging;
 
 import cl.duoc.barriodigital.catalog.adapter.out.persistence.OutboxEvent;
 import cl.duoc.barriodigital.catalog.adapter.out.persistence.OutboxEventRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,9 +24,7 @@ public class AuditOutboxRecorder {
 
     public AuditOutboxRecorder(OutboxEventRepository outbox, ObjectMapper objectMapper, Clock clock) {
         this.outbox = outbox;
-        this.objectMapper = objectMapper.copy()
-                .findAndRegisterModules()
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
@@ -39,7 +36,7 @@ public class AuditOutboxRecorder {
         String json;
         try {
             json = objectMapper.writeValueAsString(envelope);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo serializar el evento de auditoria");
         }
         outbox.save(new OutboxEvent(

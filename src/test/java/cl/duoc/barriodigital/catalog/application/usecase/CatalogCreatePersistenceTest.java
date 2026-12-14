@@ -11,9 +11,9 @@ import cl.duoc.barriodigital.catalog.adapter.in.web.dto.UpdateProcedureRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
@@ -50,7 +50,7 @@ class CatalogCreatePersistenceTest {
     @Autowired
     ProcedureTypeRepository repository;
 
-    @MockBean
+    @MockitoBean
     AuditOutboxRecorder auditOutbox;
 
     @BeforeEach

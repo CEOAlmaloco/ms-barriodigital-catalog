@@ -6,13 +6,14 @@ import cl.duoc.barriodigital.catalog.adapter.out.persistence.OutboxEventReposito
 import cl.duoc.barriodigital.catalog.adapter.out.persistence.ProcedureTypeRepository;
 import cl.duoc.barriodigital.catalog.application.usecase.CatalogService;
 import cl.duoc.barriodigital.catalog.adapter.in.web.dto.CreateProcedureRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -57,7 +58,7 @@ class CatalogOutboxPersistenceTest {
     static class OutboxTestConfig {
         @Bean
         ObjectMapper objectMapper() {
-            return new ObjectMapper().findAndRegisterModules();
+            return JsonMapper.builder().build();
         }
 
         @Bean
@@ -78,7 +79,7 @@ class CatalogOutboxPersistenceTest {
     @Autowired
     TransactionTemplate tx;
 
-    @MockBean
+    @MockitoBean
     AuditKafkaSender sender;
 
     @BeforeEach
