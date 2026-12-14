@@ -1,7 +1,7 @@
 package cl.duoc.barriodigital.catalog.adapter.in.web;
 
 import cl.duoc.barriodigital.catalog.application.usecase.CatalogService;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.MismatchedInputException;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -104,7 +104,7 @@ public class CatalogExceptionHandler {
         if (mismatched == null || mismatched.getPath() == null || mismatched.getPath().isEmpty()) {
             return BODY_INVALID;
         }
-        String field = mismatched.getPath().get(mismatched.getPath().size() - 1).getFieldName();
+        String field = mismatched.getPath().get(mismatched.getPath().size() - 1).getPropertyName();
         if ("slaBusinessDays".equals(field)) {
             return CatalogService.SLA_RANGE_MESSAGE;
         }
